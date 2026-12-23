@@ -9,15 +9,28 @@ from Gradio_UI import GradioUI
 
 # Below is an example of a tool that does nothing. Amaze us with your creativity !
 @tool
-def my_custom_tool(arg1:str, arg2:int)-> str: #it's import to specify the return type
+def get_weather(city:str)-> str: #it's import to specify the return type
     #Keep this format for the description / args / args description but feel free to modify the tool
-    """A tool that does nothing yet 
+    """Get the current temperature and wind speed in a city.
     Args:
-        arg1: the first argument
-        arg2: the second argument
+        city: Name of the city in English, e.g. 'Hanoi'
     """
-    return "What magic will you build ?"
-
+    try:
+        geo = requests.get("https://geocoding-api.open-meteo.com/v1/search", params = {"name": city, 
+                                                                                       "count": 1}, timeout = 15).json()
+        if not geo.get("results"):
+            return f"Cannot found {city} in the database."
+        place = geo["results"][0]
+        weather = requests.get("https://api.open-meteo.com/v1/forecast", params = {"latitude": place["latitude"], 
+                                                                                             "longitude": place["longitude"], 
+                                                                                             "current": "temperature_2m,wind_speed_10m"}, timeout = 15).json()["current"]
+        return (
+            f"{place['name']}, {place.get('country', '')}: "
+            f"{weather['temperature_2m']}°C, wind {weather['wind_speed_10m']} km/h"
+        )   
+    except Exception as e: 
+        return f"Error fetching weather for {city}: {e}"
+        
 @tool
 def get_current_time_in_timezone(timezone: str) -> str:
     """A tool that fetches the current local time in a specified timezone.
@@ -55,7 +68,7 @@ with open("prompts.yaml", 'r') as stream:
     
 agent = CodeAgent(
     model=model,
-    tools=[final_answer], ## add your tools here (don't remove final answer)
+    tools=[final_answer, get_current_time_in_timezone, get_weather, image_generation_tool], ## add your tools here (don't remove final answer)
     max_steps=6,
     verbosity_level=1,
     grammar=None,
