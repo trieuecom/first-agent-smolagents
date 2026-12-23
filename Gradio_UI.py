@@ -136,14 +136,14 @@ def stream_to_gradio(
         )
     import gradio as gr
 
-    total_input_tokens += agent.model.last_input_token_count or 0
-    total_output_tokens += agent.model.last_output_token_count or 0
+    total_input_tokens = 0
+    total_output_tokens = 0
 
     for step_log in agent.run(task, stream=True, reset=reset_agent_memory, additional_args=additional_args):
         # Track tokens if model provides them
         if hasattr(agent.model, "last_input_token_count"):
-            total_input_tokens += agent.model.last_input_token_count
-            total_output_tokens += agent.model.last_output_token_count
+            total_input_tokens += agent.model.last_input_token_count or 0 
+            total_output_tokens += agent.model.last_output_token_count or 0
             if isinstance(step_log, ActionStep):
                 step_log.input_token_count = agent.model.last_input_token_count
                 step_log.output_token_count = agent.model.last_output_token_count
